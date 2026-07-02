@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Sales Analysis Dashboard</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+<style>
+  :root {
+    --gold: #B8860B; --dark: #2C2C2C; --bg: #F4F3EF; --card: #FFFFFF;
+    --border: #E4E1D8; --red: #C0392B; --green: #27AE60;
+  }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family:'Segoe UI',Arial,sans-serif; background:var(--bg); color:var(--dark); padding:28px 32px 48px; }
+  h1 { font-size:26px; margin:0 0 4px; }
+  .subtitle { color:#777; font-size:14px; margin-bottom:24px; }
+  .kpi-grid { display:grid; grid-template-columns:repeat(5,1fr); gap:14px; margin-bottom:24px; }
+  .kpi-card { background:var(--card); border:1px solid var(--border); border-radius:10px; padding:16px 18px; border-top:3px solid var(--gold); }
+  .kpi-value { font-size:24px; font-weight:700; }
+  .kpi-label { font-size:11px; color:#888; margin-top:4px; text-transform:uppercase; letter-spacing:.03em; }
+  .section-title { font-size:18px; font-weight:700; margin:30px 0 14px; }
+  .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:18px; margin-bottom:18px; }
+  .card { background:var(--card); border:1px solid var(--border); border-radius:10px; padding:18px 20px; }
+  .card h3 { margin:0 0 12px; font-size:15px; }
+  .card-note { font-size:12px; color:#999; margin-top:8px; }
+  table { width:100%; border-collapse:collapse; font-size:13px; }
+  th,td { text-align:left; padding:6px 8px; border-bottom:1px solid var(--border); }
+  th { color:#888; font-weight:600; font-size:11px; text-transform:uppercase; }
+  .neg { color:var(--red); font-weight:600; }
+  .pos { color:var(--green); font-weight:600; }
+  .callout { background:#FFF8E7; border-left:3px solid var(--gold); padding:10px 14px; font-size:13px; border-radius:4px; margin-bottom:14px; }
+</style>
+</head>
+<body>
+
+<h1>Sales Performance Deep-Dive</h1>
+<div class="subtitle">Superstore sales data · 5,009 orders · 793 customers · Jan 2016 – Dec 2019</div>
+
+<div class="kpi-grid">
+  <div class="kpi-card"><div class="kpi-value">$2.30M</div><div class="kpi-label">Total Sales</div></div>
+  <div class="kpi-card"><div class="kpi-value">$286K</div><div class="kpi-label">Total Profit</div></div>
+  <div class="kpi-card"><div class="kpi-value">104%</div><div class="kpi-label">Profit from Top 20% Products</div></div>
+  <div class="kpi-card"><div class="kpi-value">16.2%</div><div class="kpi-label">Loss-Making Products</div></div>
+  <div class="kpi-card"><div class="kpi-value">6.3</div><div class="kpi-label">Avg Orders / Customer</div></div>
+</div>
+
+<div class="callout">
+  <strong>Pareto finding:</strong> the top 20% of products (372 of 1,862) generate <strong>103.9%</strong> of total profit — more than 100% — because 301 products (16.2%) are net loss-making and drag the total down. Fixing or discontinuing that bottom slice would lift overall profit more than growing the top performers further.
+</div>
+
+<div class="section-title">Regional Performance</div>
+<div class="grid2">
+  <div class="card">
+    <h3>Top Regions by Sales</h3>
+    <canvas id="regionSalesChart"></canvas>
+  </div>
+  <div class="card">
+    <h3>Top Regions by Profit</h3>
+    <canvas id="regionProfitChart"></canvas>
+    <div class="card-note">West leads on both sales and profit; Central lags on both despite similar order volume to South.</div>
+  </div>
+</div>
+
+<div class="section-title">Monthly Sales Trend by Year</div>
+<div class="card">
+  <canvas id="monthlyChart" style="max-height:320px"></canvas>
+  <div class="card-note">Every year shows a strong Sept and Nov–Dec peak — a consistent seasonal pattern, likely back-to-school/office restocking (Sept) and year-end budget spending (Nov–Dec).</div>
+</div>
+
+<div class="grid2" style="margin-top:18px">
+  <div class="card">
+    <h3>Top 5 Months (All-Time, by Sales)</h3>
+    <table>
+      <thead><tr><th>Month</th><th>Sales</th></tr></thead>
+      <tbody id="topMonthsBody"></tbody>
+    </table>
+  </div>
+  <div class="card">
+    <h3>Avg Profit per Order by Ship Mode</h3>
+    <canvas id="shipModeChart"></canvas>
+    <div class="card-note">Quantity vs Profit correlation: 0.07 (essentially none) — ordering more units does not reliably drive more profit; discount level matters far more.</div>
+  </div>
+</div>
+
+<div class="section-title">Customer Behavior</div>
+<div class="callout">
+  <strong>No "salesperson" field exists in this dataset</strong> — it tracks buyers, not sales reps. Shown below is customer purchase behavior instead, which is the closest and most useful substitute.
+</div>
+<div class="grid2">
+  <div class="card">
+    <h3>Top 10 Customers by Total Spend</h3>
+    <table>
+      <thead><tr><th>Customer</th><th>Orders</th><th>Sales</th><th>Profit</th></tr></thead>
+      <tbody id="topCustBody"></tbody>
+    </table>
+  </div>
+  <div class="card">
+    <h3>Purchase Frequency Snapshot</h3>
+    <table>
+      <tbody>
+        <tr><td>Average orders per customer</td><td><strong>6.3</strong></td></tr>
+        <tr><td>Customers with only 1 order</td><td><strong>12</strong> of 793 (1.5%)</td></tr>
+        <tr><td>Customers with 10+ orders (repeat/loyal)</td><td><strong>88</strong> of 793 (11%)</td></tr>
+        <tr><td>Median order value</td><td><strong>$152</strong></td></tr>
+        <tr><td>Average order value</td><td><strong>$459</strong></td></tr>
+        <tr><td>Largest single order</td><td><strong>$23,661</strong></td></tr>
+      </tbody>
+    </table>
+    <div class="card-note">Very few one-time buyers (1.5%) and a solid repeat base (11% ordering 10+ times) — this customer base skews loyal/repeat rather than one-off. Note: Sean Miller is the #1 spender by sales but runs a net loss (-$1,981 profit) — high revenue doesn't always mean high value.</div>
+  </div>
+</div>
+
+<script>
+const gold = '#B8860B', dark='#2C2C2C', green='#27AE60', red='#C0392B';
+
+new Chart(document.getElementById('regionSalesChart'), {
+  type: 'bar',
+  data: { labels: ['West','East','Central','South'], datasets: [{ data: [725458,678781,501240,391722], backgroundColor: gold, borderRadius:4 }] },
+  options: { plugins:{legend:{display:false}}, scales:{y:{ticks:{callback:v=>'$'+(v/1000)+'K'}}} }
+});
+new Chart(document.getElementById('regionProfitChart'), {
+  type: 'bar',
+  data: { labels: ['West','East','South','Central'], datasets: [{ data: [108418,91523,46749,39706], backgroundColor: dark, borderRadius:4 }] },
+  options: { plugins:{legend:{display:false}}, scales:{y:{ticks:{callback:v=>'$'+(v/1000)+'K'}}} }
+});
+
+const monthly = {
+  2016: [14237,4520,55691,28295,23648,34595,33946,27909,81777,31453,78629,69546],
+  2017: [18174,11951,38726,34195,30132,24797,28765,36898,64596,31405,75973,74920],
+  2018: [18542,22979,51716,38750,56988,40345,39262,31115,73410,59688,79412,96999],
+  2019: [43971,20301,58872,36522,44261,52982,45264,63121,87867,77777,118448,83829],
+};
+new Chart(document.getElementById('monthlyChart'), {
+  type: 'line',
+  data: {
+    labels: ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'],
+    datasets: Object.entries(monthly).map(([yr,vals],i) => ({
+      label: yr, data: vals, borderColor: ['#D9C88A','#C99A3E',gold,dark][i],
+      backgroundColor:'transparent', tension:0.3, borderWidth:2,
+    }))
+  },
+  options: { plugins:{legend:{position:'bottom'}}, scales:{y:{ticks:{callback:v=>'$'+(v/1000)+'K'}}} }
+});
+
+const topMonths = [['Nov 2019','$118,448'],['Dec 2018','$96,999'],['Sep 2019','$87,867'],['Dec 2019','$83,829'],['Sep 2016','$81,777']];
+document.getElementById('topMonthsBody').innerHTML = topMonths.map(([m,v])=>`<tr><td>${m}</td><td><strong>${v}</strong></td></tr>`).join('');
+
+new Chart(document.getElementById('shipModeChart'), {
+  type: 'bar',
+  data: { labels:['First Class','Second Class','Same Day','Standard Class'], datasets:[{ data:[31.84,29.54,29.27,27.49], backgroundColor:gold, borderRadius:4 }] },
+  options: { plugins:{legend:{display:false}}, scales:{y:{ticks:{callback:v=>'$'+v}}} }
+});
+
+const topCust = [
+  ['Sean Miller',5,'$25,043','-$1,981',true],
+  ['Tamara Chand',5,'$19,052','$8,981',false],
+  ['Raymond Buch',6,'$15,117','$6,976',false],
+  ['Tom Ashbrook',4,'$14,596','$4,704',false],
+  ['Adrian Barton',10,'$14,474','$5,445',false],
+  ['Ken Lonsdale',12,'$14,175','$807',false],
+  ['Sanjit Chand',9,'$14,142','$5,757',false],
+  ['Hunter Lopez',6,'$12,873','$5,622',false],
+  ['Sanjit Engle',11,'$12,209','$2,651',false],
+  ['Christopher Conant',5,'$12,129','$2,177',false],
+];
+document.getElementById('topCustBody').innerHTML = topCust.map(([n,o,s,p,neg]) =>
+  `<tr><td>${n}</td><td>${o}</td><td>${s}</td><td class="${neg?'neg':'pos'}">${p}</td></tr>`).join('');
+</script>
+
+</body>
+</html>
