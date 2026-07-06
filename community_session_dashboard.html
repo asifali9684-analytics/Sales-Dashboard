@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Community Session Attendance Dashboard</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+<style>
+  :root { --gold:#B8860B; --dark:#2C2C2C; --bg:#F4F3EF; --card:#FFFFFF; --border:#E4E1D8; --red:#C0392B; --green:#27AE60; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:'Segoe UI',Arial,sans-serif; background:var(--bg); color:var(--dark); padding:28px 32px 48px; }
+  h1 { font-size:26px; margin:0 0 4px; }
+  .subtitle { color:#777; font-size:14px; margin-bottom:24px; }
+  .kpi-grid { display:grid; grid-template-columns:repeat(5,1fr); gap:14px; margin-bottom:24px; }
+  .kpi-card { background:var(--card); border:1px solid var(--border); border-radius:10px; padding:16px 18px; border-top:3px solid var(--gold); }
+  .kpi-value { font-size:24px; font-weight:700; }
+  .kpi-label { font-size:11px; color:#888; margin-top:4px; text-transform:uppercase; letter-spacing:.03em; }
+  .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:18px; margin-bottom:18px; }
+  .card { background:var(--card); border:1px solid var(--border); border-radius:10px; padding:18px 20px; }
+  .card h3 { margin:0 0 12px; font-size:15px; }
+  .card-note { font-size:12px; color:#999; margin-top:8px; }
+  table { width:100%; border-collapse:collapse; font-size:13px; }
+  th,td { text-align:left; padding:6px 8px; border-bottom:1px solid var(--border); }
+  th { color:#888; font-weight:600; font-size:11px; text-transform:uppercase; }
+  .callout { background:#FFF8E7; border-left:3px solid var(--gold); padding:10px 14px; font-size:13px; border-radius:4px; margin-bottom:14px; }
+  .badge { display:inline-block; padding:2px 8px; border-radius:10px; font-size:11px; color:#fff; font-weight:600; }
+</style>
+</head>
+<body>
+
+<h1>Community Health Session Attendance Dashboard</h1>
+<div class="subtitle">160 verified participant records · 5 districts · 4 session types</div>
+
+<div class="kpi-grid">
+  <div class="kpi-card"><div class="kpi-value">75.0%</div><div class="kpi-label">Overall Attendance</div></div>
+  <div class="kpi-card"><div class="kpi-value">160</div><div class="kpi-label">Verified Records</div></div>
+  <div class="kpi-card"><div class="kpi-value">5.4</div><div class="kpi-label">Avg Knowledge Score /10</div></div>
+  <div class="kpi-card"><div class="kpi-value">81.1%</div><div class="kpi-label">Female Attendance</div></div>
+  <div class="kpi-card"><div class="kpi-value">67.1%</div><div class="kpi-label">Male Attendance</div></div>
+</div>
+
+<div class="callout"><strong>Data quality:</strong> 1 blank row + 3 duplicates removed. 2 invalid ages and 5 out-of-range knowledge scores remain flagged in the source data for field-team follow-up.</div>
+
+<div class="grid2">
+  <div class="card">
+    <h3>Attendance Rate by District</h3>
+    <canvas id="districtChart"></canvas>
+    <div class="card-note">Sialkot trails Lahore by 20 points — worth a follow-up on local logistics.</div>
+  </div>
+  <div class="card">
+    <h3>Attendance Rate by Session Type</h3>
+    <canvas id="sessionChart"></canvas>
+    <div class="card-note">Nutrition Workshops draw the best turnout; Maternal Health Talks the weakest.</div>
+  </div>
+</div>
+
+<div class="grid2">
+  <div class="card">
+    <h3>Avg Knowledge Score by Session</h3>
+    <canvas id="scoreChart"></canvas>
+    <div class="card-note">Hygiene Training has lower attendance but the highest average score — smaller groups, stronger learning.</div>
+  </div>
+  <div class="card">
+    <h3>Gender Breakdown</h3>
+    <canvas id="genderChart"></canvas>
+    <table style="margin-top:10px">
+      <thead><tr><th>Gender</th><th>Participants</th><th>Attendance Rate</th></tr></thead>
+      <tbody>
+        <tr><td>Female</td><td>90</td><td><span class="badge" style="background:#27AE60">81.1%</span></td></tr>
+        <tr><td>Male</td><td>70</td><td><span class="badge" style="background:#C0392B">67.1%</span></td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+const gold='#B8860B', dark='#2C2C2C', green='#27AE60', red='#C0392B';
+
+new Chart(document.getElementById('districtChart'), {
+  type: 'bar',
+  data: { labels: ['Lahore','Multan','Faisalabad','Gujranwala','Sialkot'],
+    datasets: [{ data: [83.9,78.9,75.9,73.1,63.9], backgroundColor: gold, borderRadius:4 }] },
+  options: { indexAxis:'y', plugins:{legend:{display:false}}, scales:{x:{max:100,ticks:{callback:v=>v+'%'}}} }
+});
+
+new Chart(document.getElementById('sessionChart'), {
+  type: 'bar',
+  data: { labels: ['Nutrition\\nWorkshop','Health Awareness','Hygiene Training','Maternal Health'],
+    datasets: [{ data: [86.0,76.7,68.3,66.7], backgroundColor: dark, borderRadius:4 }] },
+  options: { plugins:{legend:{display:false}}, scales:{y:{max:100,ticks:{callback:v=>v+'%'}}} }
+});
+
+new Chart(document.getElementById('scoreChart'), {
+  type: 'bar',
+  data: { labels: ['Hygiene Training','Maternal Health','Health Awareness','Nutrition Workshop'],
+    datasets: [{ data: [6.3,5.4,5.1,5.1], backgroundColor: gold, borderRadius:4 }] },
+  options: { plugins:{legend:{display:false}}, scales:{y:{max:10}} }
+});
+
+new Chart(document.getElementById('genderChart'), {
+  type: 'doughnut',
+  data: { labels:['Female','Male'], datasets:[{ data:[90,70], backgroundColor:[green,red] }] },
+  options: { plugins:{legend:{position:'bottom'}} }
+});
+</script>
+
+</body>
+</html>
